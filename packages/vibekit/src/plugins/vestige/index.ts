@@ -44,9 +44,12 @@ export interface VestigeService {
 }
 
 function createVestigeService(baseUrl = BASE_URL): VestigeService {
+  // new URL('/x', base) drops any path in base; resolving 'x' against 'base/'
+  // keeps it, so a base like https://host/prefix works as well as a bare host.
+  const base = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`
   return {
     async get(path, params) {
-      const url = new URL(path, baseUrl)
+      const url = new URL(path.replace(/^\/+/, ''), base)
       for (const [key, value] of Object.entries(params)) url.searchParams.set(key, String(value))
       const response = await fetch(url)
       if (!response.ok) {
@@ -220,6 +223,8 @@ vestigeTools.push(
         start: Math.floor(Date.now() / 1000) - days * 86400,
         network_id: 0,
         denominating_asset_id: USDC_ID,
+        // Without it, candle volume is in the asset's own units, not USDC.
+        volume_in_denominating_asset: 'true',
       })) as WireCandle[]
       return {
         assetId: args.assetId,
